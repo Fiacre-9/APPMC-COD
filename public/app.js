@@ -413,6 +413,7 @@ async function settings(v) {
   <label>Texte du bouton<input name="form_button" value="${esc(s.form_button)}" placeholder="Commander — Paiement à la livraison"></label>
   <label>Sous-titre<input name="form_subtitle" value="${esc(s.form_subtitle)}"></label>
   <label>Badge urgence<input name="form_badge" value="${esc(s.form_badge)}" placeholder="Offre limitée"></label>
+  <label>Commande minimum pour confirmer (0 = aucune)<input name="min_order" type="number" min="0" step="0.01" value="${esc(s.min_order === '' || s.min_order == null ? '15' : s.min_order)}"></label>
   <label>Texte de garantie<input name="form_guarantee" value="${esc(s.form_guarantee)}"></label><button>Enregistrer</button></form></div>
   <div class="card"><h3>Intégrer le formulaire</h3><p>Page hébergée : <code>${location.origin}/commande.html?product_id=1</code></p>
   <p>Sur n'importe quel site (WordPress, landing page) :</p>

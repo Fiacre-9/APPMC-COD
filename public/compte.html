@@ -184,6 +184,7 @@ const GROUPES = {
 const argent = n => (+n || 0).toLocaleString('fr-FR') + ' ' + (DATA?.currency || '');
 
 function carte(o) {
+  const sousMin = +DATA.min_order > 0 && +o.amount < +DATA.min_order;
   const livreurs = DATA.couriers.map(c => `<option value="${c.id}" ${c.id === o.courier_id ? 'selected' : ''}>${esc(c.name)}${c.zones ? ' (' + esc(c.zones) + ')' : ''} : ${c.load} en cours</option>`).join('');
   let bas = '';
   if (!o.mine && o.agent_id == null) {
@@ -195,7 +196,7 @@ function carte(o) {
         <label>Livreur<select name="courier_id"><option value="">Aucun pour l’instant</option>${livreurs}</select></label>
         <label>Note (facultatif)<input name="note" placeholder="Ex. : le client est joignable après 17h"></label>
         <div class="actions">
-          ${o.editable ? `<button class="principal" value="confirme">Confirmer la commande</button>
+          ${o.editable ? `<button class="principal" value="confirme" ${sousMin ? 'disabled' : ''}>Confirmer la commande</button>
           <button value="en_confirmation">À rappeler</button><button class="danger" value="annule">Annuler</button>` : ''}
           <button value="">Enregistrer</button>
         </div>
@@ -206,6 +207,7 @@ function carte(o) {
     <p>${esc(o.product_name)} × ${o.qty} · ${argent(o.amount)}</p>
     <p>${esc(o.address)}${o.city ? ', ' + esc(o.city) : ''}</p>
     ${o.blacklisted ? '<p style="color:var(--rouge);font-weight:700">⚠️ Client signalé à risque</p>' : ''}
+    ${sousMin && o.editable ? `<p style="color:var(--rouge);font-weight:700">⚠️ Sous le minimum de ${argent(DATA.min_order)} : ne peut pas être confirmée. Demandez au client d’augmenter la quantité, sinon annulez-la.</p>` : ''}
     <p><a href="tel:${esc(o.phone)}">📞 Appeler ${esc(o.phone)}</a>${o.courier ? ' · 🚚 ' + esc(o.courier) : ''}</p>${bas}</div>`;
 }
 

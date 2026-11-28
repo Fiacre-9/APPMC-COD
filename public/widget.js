@@ -34,7 +34,7 @@
         ['name|Nom complet', 'phone|Téléphone (ex : 0812345678)', 'address|Adresse complète', 'city|Ville'].map(function (f) { f = f.split('|');
           return '<input name="' + f[0] + '" placeholder="' + f[1] + '" ' + (f[0] !== 'city' ? 'required' : '') + (f[0] === 'phone' ? ' type="tel" autocomplete="tel"' : '') + ' style="' + inp + '">'; }).join('') +
         '<button data-submit style="background:' + col + ';color:#fff;border:0;padding:14px;border-radius:8px;font-size:17px;font-weight:bold;cursor:pointer">' + esc(c.button) + '</button>' +
-        '<small style="text-align:center;color:#555">' + esc(c.guarantee) + '</small><div class="mireb-msg" style="color:#dc2626;font-weight:600"></div></form>';
+        '<small style="text-align:center;color:#555">' + esc(c.guarantee) + (+c.min_order > 0 ? '<br>📦 Commande minimum pour confirmer : ' + esc(money(c.min_order)) : '') + '</small><div class="mireb-msg" style="color:#dc2626;font-weight:600"></div></form>';
       var form = el.querySelector('form');
       // Total en direct : (prix + suppléments) × quantité
       function refresh() {
@@ -44,9 +44,12 @@
         var max = 99, unit = +p.price;
         opts.forEach(function (g, gi) { var v = g.values[chosen[gi]]; unit += +v.extra || 0; if (v.stock != null) max = Math.min(max, v.stock); });
         var q = form.qty, n = Math.min(max, Math.max(1, parseInt(q.value, 10) || 1)); if (String(n) !== q.value) q.value = n; q.max = max;
+        var below = +c.min_order > 0 && unit * n < +c.min_order - 1e-9;
         form.querySelector('[data-total]').innerHTML = (n > 1 || opts.length ? esc(money(unit)) + ' × ' + n + ' = ' : '') +
           '<b style="font-size:18px;color:' + col + '">' + esc(money(unit * n)) + '</b><br><span style="color:#555">à payer à la livraison</span>' +
-          (max <= 5 ? '<br><span style="color:#c2410c;font-weight:600">🔥 Plus que ' + max + ' en stock</span>' : '');
+          (max <= 5 ? '<br><span style="color:#c2410c;font-weight:600">🔥 Plus que ' + max + ' en stock</span>' : '') +
+          (below ? '<br><span style="color:#dc2626;font-weight:600">⚠️ Commande minimum : ' + esc(money(c.min_order)) + ' · augmentez la quantité</span>' : '');
+        form.querySelector('[data-submit]').disabled = below;
       }
       form.addEventListener('click', function (e) {
         var t = e.target.closest ? e.target.closest('button') : null; if (!t) return;
