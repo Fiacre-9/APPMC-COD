@@ -21,7 +21,7 @@ router.post('/lead', (req, res) => {
   if (product_id && db.prepare("SELECT 1 FROM products WHERE (id=? OR wc_id=?) AND type='digital'").get(product_id, product_id))
     return res.status(400).json({ error: 'Ce produit numérique se paie en ligne sur sa page produit' });
   let id;
-  try { id = S.createOrder({ name, phone, address, city, product_id, qty: Math.min(99, +qty || 1), options, strictOptions: true, channel_id: canal || null }); }
+  try { id = S.createOrder({ name, phone, address, city, product_id, qty: Math.min(99, +qty || 1), options, strictOptions: true, channel_id: canal || null, minAmount: S.minOrder() }); }
   catch (e) { return res.status(400).json({ error: e.message }); }
   const o = db.prepare('SELECT amount, qty, product_id FROM orders WHERE id=?').get(id), c = meta.cfg();
   meta.capi('Purchase', { eventId: `order-${id}`, url: req.get('referer') || '', ip: (req.get('x-forwarded-for') || req.ip || '').split(',')[0].trim(),
@@ -34,7 +34,7 @@ router.post('/lead', (req, res) => {
 router.get('/form-config', (req, res) => res.json({ color: getSetting('form_color', '#e8342a'),
   button: getSetting('form_button', 'Commander — Paiement à la livraison'), subtitle: getSetting('form_subtitle', 'Remplissez le formulaire, vous payez à la réception'),
   badge: getSetting('form_badge', ''), guarantee: getSetting('form_guarantee', '✅ Paiement à la livraison · Livraison rapide'),
-  currency: process.env.CURRENCY || '$', product: (() => {
+  currency: process.env.CURRENCY || '$', min_order: S.minOrder(), product: (() => {
     const p = req.query.product_id ? db.prepare('SELECT id,name,price,compare_price,options FROM products WHERE id=? OR wc_id=?').get(req.query.product_id, req.query.product_id) : null;
     return p ? { id: p.id, name: p.name, price: p.price, compare_price: p.compare_price, options: S.productOptions(p) } : null;
   })() }));

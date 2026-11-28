@@ -184,7 +184,7 @@ router.post('/sync/pull', wrap(async (req, res) => res.json({ imported: await S.
 router.post('/sync/push', wrap(async (req, res) => res.json(await S.pushUnsynced())));
 
 // ---------- Paramètres ----------
-const SETTINGS = ['form_color', 'form_button', 'form_subtitle', 'form_badge', 'form_guarantee', 'shop_name', 'android_apps'];
+const SETTINGS = ['min_order', 'form_color', 'form_button', 'form_subtitle', 'form_badge', 'form_guarantee', 'shop_name', 'android_apps'];
 router.get('/settings', (req, res) => res.json(Object.fromEntries(SETTINGS.map(k => [k, getSetting(k)]))));
 router.put('/settings', wrap((req, res) => {
   if (req.body.android_apps !== undefined) require('./pwa').parseAndroidApps(req.body.android_apps); // refuse une ligne mal formée
