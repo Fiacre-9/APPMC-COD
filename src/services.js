@@ -1,7 +1,9 @@
-const { db } = require('./db');
+const { db, getSetting } = require('./db');
 const conn = require('./connectors');
 const push = require('./push');
 const cur = () => process.env.CURRENCY || '$';
+// Commande minimum pour confirmer (réglable dans Paramètres ; 15 par défaut ; 0 = aucune)
+const minOrder = () => { const v = getSetting('min_order'); return v === '' ? 15 : Math.max(0, +v || 0); };
 const fmt = (n) => `${(+n || 0).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ${cur()}`;
 
 // Messages envoyés au client (notification push) selon le statut de sa commande
@@ -99,8 +101,11 @@ function createOrder(d) {
   const qty = Math.min(999, Math.max(1, Math.floor(+d.qty) || 1));
   // Le montant est toujours recalculé ici (prix + suppléments des variantes) : jamais celui envoyé par le navigateur
   const price = product ? pricing(product, d.options, d.strictOptions, qty) : { unit: 0, variant: '', picks: [] };
-  const customer_id = upsertCustomer(d);
   const amount = d.amount != null ? +d.amount : Math.round(price.unit * qty * 100) / 100;
+  // Livrer un petit panier fait perdre de l'argent : refusé avant de créer la commande (et le client)
+  if (d.minAmount > 0 && amount < d.minAmount)
+    throw new Error(`Commande minimum : ${fmt(d.minAmount)}. Votre total est de ${fmt(amount)} : augmentez la quantité pour confirmer.`);
+  const customer_id = upsertCustomer(d);
   const pname = (product?.name || d.product_name || '') + (price.variant ? ` (${price.variant})` : '');
   const id = db.prepare(`INSERT INTO orders(wc_id,customer_id,product_id,product_name,qty,amount,name,phone,address,city,channel_id,status,vendor_id,variant,options_json)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(d.wc_id || null, customer_id, product?.id || null, pname,
@@ -255,5 +260,5 @@ async function pushUnsynced() {
   return { total: ids.length, ok };
 }
 
-module.exports = { normalizeOptions, productOptions, pricing, notifyCourier, slugify, productSlug, vendorSlug, upsertCustomer, customerStats, createOrder, setStatus, autoAssign, moveStock, courierBalance, agentDue,
+module.exports = { minOrder, fmt, normalizeOptions, productOptions, pricing, notifyCourier, slugify, productSlug, vendorSlug, upsertCustomer, customerStats, createOrder, setStatus, autoAssign, moveStock, courierBalance, agentDue,
   runDelayedAutomations, importProducts, importWcOrder, pullOrders, pushUnsynced, syncOrder };

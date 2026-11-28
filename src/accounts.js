@@ -299,6 +299,7 @@ router.get('/api/agent/me', agentAuth, (req, res) => res.json({
   name: nameOf('agent', req.agent),
   commission_due: S.agentDue(req.agent.id),
   currency: process.env.CURRENCY || '$',
+  min_order: S.minOrder(),
   couriers: db.prepare(`SELECT c.id, c.name, c.zones, (SELECT COUNT(*) FROM orders WHERE courier_id=c.id
     AND status IN ('confirme','en_preparation','expedie','en_livraison')) load FROM couriers c ORDER BY c.name`).all(),
   orders: db.prepare(`SELECT o.id,o.name,o.phone,o.address,o.city,o.product_name,o.qty,o.amount,o.status,o.created_at,o.agent_id,o.courier_id,c.name courier,cu.blacklisted
@@ -328,6 +329,9 @@ router.put('/api/agent/orders/:id', agentAuth, (req, res) => {
   if (b.status !== undefined && b.status !== '') {
     if (!AGENT_STATUSES.includes(b.status)) return res.status(403).json({ error: "Vous ne pouvez pas choisir ce statut" });
     if (!EDITABLE.includes(o.status)) return res.status(403).json({ error: 'Cette commande est déjà en livraison ou terminée : le statut est géré par le livreur' });
+    // Commande minimum : une commande trop petite ne se confirme pas (livrer à perte)
+    if (b.status === 'confirme' && S.minOrder() > 0 && +o.amount < S.minOrder())
+      return res.status(403).json({ error: `Commande de ${S.fmt(o.amount)} : en dessous du minimum de ${S.fmt(S.minOrder())} pour confirmer. Proposez au client d'augmenter la quantité, sinon annulez-la.` });
   }
   let courier;                                   // undefined = inchangé, null = retirer, objet = nouveau livreur
   if (b.courier_id !== undefined) {
