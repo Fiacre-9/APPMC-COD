@@ -119,6 +119,8 @@ router.put('/products/:id', wrap((req, res) => {
   const p = db.prepare('SELECT * FROM products WHERE id=?').get(req.params.id); if (!p) throw new Error('Produit introuvable');
   P.updateProduct(p, req.body, vendorOf(req.body)); meta.scheduleSync(); res.json({ ok: true });
 }));
+// Image ou GIF inséré dans une description (data URL base64 → /uploads/…, 3 Mo maximum)
+router.post('/uploads', wrap((req, res) => res.json({ url: require('../uploads').saveImage(req.body.data) })));
 router.delete('/products/:id', wrap((req, res) => {
   const p = db.prepare('SELECT * FROM products WHERE id=?').get(req.params.id); if (p) P.removeProduct(p); meta.scheduleSync(); res.json({ ok: true });
 }));

@@ -74,6 +74,8 @@ module.exports = (SECRET) => {
   }));
   router.put('/api/products/:id', wrap((req, res) => { P.updateProduct(own(req), req.body); meta.scheduleSync(); res.json({ ok: true }); }));
   router.delete('/api/products/:id', wrap((req, res) => { P.removeProduct(own(req)); meta.scheduleSync(); res.json({ ok: true }); }));
+  // Image ou GIF inséré dans une description (data URL base64 → /uploads/…, 3 Mo maximum)
+  router.post('/api/uploads', wrap((req, res) => res.json({ url: require('../uploads').saveImage(req.body.data) })));
 
   router.post('/api/products/:id/file', require('express').raw({ type: () => true, limit: '100mb' }), wrap((req, res) => {
     res.json({ name: P.setDigitalFile(own(req), req.body, decodeURIComponent(req.get('x-file-name') || '')) });
