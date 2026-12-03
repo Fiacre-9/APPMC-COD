@@ -88,7 +88,7 @@ async function products(v) {
 }
 function productForm(id) {
   ProductEditor.open({ product: PRODUCTS.find(x => x.id === id), categories: ME.categories,
-    save: d => api('/api/products' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', d), fileUrl: pid => `/vendor/api/products/${pid}/file`, done: route });
+    save: d => api('/api/products' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', d), fileUrl: pid => `/vendor/api/products/${pid}/file`, upload: d => api('/api/uploads', 'POST', { data: d }), done: route });
 }
 async function delProduct(id) { if (confirm('Supprimer ce produit ?')) { await api('/api/products/' + id, 'DELETE'); route(); } }
 
@@ -129,7 +129,8 @@ async function shop(v) {
   <form class="f" onsubmit="event.preventDefault();api('/api/me','PUT',formData(this)).then(()=>{toast('Enregistré');boot()})">
     <input name="shop_name" placeholder="Nom de la boutique" value="${esc(ME.shop_name)}" required>
     <input name="phone" placeholder="Téléphone" value="${esc(ME.phone)}"><input name="whatsapp" placeholder="WhatsApp" value="${esc(ME.whatsapp)}">
-    <textarea name="description" rows="4" placeholder="Présentation de la boutique">${esc(ME.description)}</textarea>
+    <div class="mdbar"><button type="button" onclick="MdTools.link(document.getElementById('shop-desc'))">🔗 Lien</button><button type="button" onclick="MdTools.video(document.getElementById('shop-desc'))">🎬 Vidéo</button><button type="button" onclick="MdTools.image(document.getElementById('shop-desc'), d => api('/api/uploads', 'POST', { data: d }), this)">🖼️ Image / GIF</button></div>
+    <textarea id="shop-desc" name="description" rows="5" placeholder="Présentation de la boutique (liens, vidéos, images et GIF acceptés)">${esc(ME.description)}</textarea>
     <input name="password" type="password" minlength="8" placeholder="Nouveau mot de passe (laisser vide pour ne pas changer)" autocomplete="new-password">
     <button>Enregistrer</button></form></div>`;
 }
