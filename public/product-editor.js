@@ -43,14 +43,62 @@
     }).join('') + (PE.opts.length < 5 ? '<button type="button" class="sm gray" onclick="PE.opts.push({name:\'\',values:[{label:\'\',extra:\'\',stock:\'\'}]});PE.drawOpts()">+ Ajouter une variante (taille, couleur, pointure…)</button>' : '');
   };
 
+  // ---------- Outils de description réutilisables (produit, boutique) : lien, vidéo, image / GIF téléversé ----------
+  var MD = window.MdTools = {
+    put: function (t, text) { t.setRangeText(text, t.selectionStart, t.selectionEnd, 'end'); t.focus(); t.dispatchEvent(new Event('input', { bubbles: true })); },
+    own: function (t) { return t.selectionStart && t.value[t.selectionStart - 1] !== '\n' ? '\n' : ''; },
+    link: function (t) {
+      var txt = prompt('Texte du lien (ce que le client verra) :', t.value.slice(t.selectionStart, t.selectionEnd)); if (!txt) return;
+      var url = prompt('Adresse du lien :', 'https://'); if (!url) return; url = url.trim();
+      if (!/^https?:\/\/[^\s()]+$/i.test(url)) return window.toast('Adresse invalide : elle doit commencer par https://');
+      MD.put(t, '[' + txt.replace(/[\[\]]/g, '') + '](' + url + ')');
+    },
+    video: function (t) {
+      var u = prompt('Lien de la vidéo (YouTube, TikTok, Instagram, Facebook, Vimeo ou fichier .mp4) :'); if (!u) return; u = u.trim();
+      if (!/^https?:\/\/[^\s]+$/i.test(u)) return window.toast('Adresse invalide : elle doit commencer par https://');
+      MD.put(t, MD.own(t) + '\n' + u + '\n\n');
+    },
+    image: function (t, upload, btn) {
+      if (typeof upload !== 'function') return window.toast('Téléversement indisponible ici');
+      var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,.gif';
+      inp.onchange = function () {
+        var f = inp.files[0]; if (!f) return;
+        if (!/^image\/(jpeg|png|webp|gif)$/.test(f.type)) return window.toast('Choisissez une image JPG, PNG, WEBP ou un GIF');
+        var label = btn && btn.textContent;
+        var send = function (data) {
+          if (btn) { btn.disabled = true; btn.textContent = '⏳ Envoi…'; }
+          Promise.resolve(upload(data)).then(function (r) {
+            MD.put(t, MD.own(t) + '\n![' + f.name.replace(/\.[^.]+$/, '').replace(/[\[\]()]/g, '').slice(0, 40) + '](' + r.url + ')\n\n');
+            window.toast(f.type === 'image/gif' ? 'GIF ajouté à la description' : 'Image ajoutée à la description');
+          }).catch(function (e) { window.toast((e && e.message) || 'Envoi impossible'); })
+            .then(function () { if (btn) { btn.disabled = false; btn.textContent = label; } });
+        };
+        if (f.type === 'image/gif') {   // le GIF animé est envoyé tel quel : un redimensionnement supprimerait l'animation
+          if (f.size > 3 * 1024 * 1024) return window.toast('GIF trop lourd (3 Mo maximum). Réduisez-le ou collez son lien.');
+          var rd = new FileReader(); rd.onload = function () { send(rd.result); }; rd.readAsDataURL(f);
+        } else {                          // photo : redimensionnée à 1200 px
+          var img = new Image();
+          img.onload = function () {
+            var k = Math.min(1, 1200 / Math.max(img.width, img.height)), c = document.createElement('canvas'), x;
+            c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+            x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(img.src); send(c.toDataURL('image/jpeg', 0.85));
+          };
+          img.onerror = function () { window.toast('Image illisible'); };
+          img.src = URL.createObjectURL(f);
+        }
+      };
+      inp.click();
+    }
+  };
+
   // ---------- Barre Markdown ----------
   var ta = function () { return q('.mdtxt'); };
   PE.wrap = function (a, b, ph) { var t = ta(), s = t.selectionStart, e = t.selectionEnd; t.setRangeText(a + (t.value.slice(s, e) || ph) + b, s, e, 'end'); t.focus(); };
   PE.line = function (p) { var t = ta(), s = t.value.lastIndexOf('\n', t.selectionStart - 1) + 1; t.setRangeText(p, s, s, 'end'); t.focus(); };
-  PE.video = function () {
-    var u = prompt('Lien de la vidéo YouTube, TikTok, Instagram ou Facebook :'); if (!u) return;
-    var t = ta(); t.setRangeText((t.selectionStart && t.value[t.selectionStart - 1] !== '\n' ? '\n' : '') + '\n' + u.trim() + '\n\n', t.selectionStart, t.selectionEnd, 'end'); t.focus();
-  };
+  PE.link = function () { MD.link(ta()); };
+  PE.video = function () { MD.video(ta()); };
+  PE.image = function (btn) { MD.image(ta(), PE.cfg && PE.cfg.upload, btn); };
   PE.preview = function () {
     var out = q('.mdprev'), on = out.hidden; out.hidden = !on; ta().hidden = on; q('.mdpv').classList.toggle('on', on);
     if (on) out.innerHTML = window.MirebMarkdown.render(ta().value) || '<span class="mut">Rien à afficher</span>';
@@ -81,9 +129,10 @@
       lb('Courte description (affichée au-dessus du formulaire)') + '<textarea name="short_description" rows="2" placeholder="Ex : Sac en cuir véritable, livraison 24h à Kinshasa.">' + esc(p.short_description) + '</textarea>' +
       lb('Description complète — Markdown') + '<div class="mdbar"><button type="button" onclick="PE.wrap(\'**\',\'**\',\'gras\')"><b>B</b></button><button type="button" onclick="PE.wrap(\'*\',\'*\',\'italique\')"><i>I</i></button>' +
       '<button type="button" onclick="PE.line(\'## \')">Titre</button><button type="button" onclick="PE.line(\'- \')">• Liste</button><button type="button" onclick="PE.line(\'✅ \')">✅</button>' +
-      '<button type="button" onclick="PE.line(\'> \')">❝ Citation</button><button type="button" onclick="PE.wrap(\'[\',\'](https://)\',\'texte du lien\')">🔗 Lien</button>' +
-      '<button type="button" onclick="PE.video()">🎬 Vidéo</button><button type="button" class="mdpv" onclick="PE.preview()">👁 Aperçu</button></div>' +
+      '<button type="button" onclick="PE.line(\'> \')">❝ Citation</button><button type="button" onclick="PE.link()">🔗 Lien</button>' +
+      '<button type="button" onclick="PE.video()">🎬 Vidéo</button><button type="button" onclick="PE.image(this)">🖼️ Image / GIF</button><button type="button" class="mdpv" onclick="PE.preview()">👁 Aperçu</button></div>' +
       '<textarea name="description" class="mdtxt" rows="9" placeholder="## Pourquoi choisir ce produit ?&#10;- **Qualité** premium&#10;&#10;Collez un lien YouTube / TikTok / Instagram / Facebook seul sur une ligne : la vidéo s\'affiche.">' + esc(p.description) + '</textarea>' +
+      '<small class="mut">🔗 ajoute un lien · 🎬 colle un lien vidéo (YouTube, TikTok, Instagram, Facebook, Vimeo ou fichier .mp4) · 🖼️ envoie une image ou un GIF (3 Mo max)</small>' +
       '<div class="mdprev" hidden></div>' +
       '<label><input type="checkbox" name="active" style="width:auto"' + (p.active ? ' checked' : '') + '> Visible dans la boutique</label>' +
       '<button class="pe-save">Enregistrer</button></form>');

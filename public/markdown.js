@@ -2,7 +2,8 @@
 // Tout le texte est échappé AVANT la mise en forme : aucun HTML saisi par un vendeur n'est interprété.
 // Pris en charge : # titres, **gras**, *italique*, `code`, [lien](https://…), ![image](https://…),
 // listes - / 1., > citation, --- séparateur, retours à la ligne, liens nus cliquables,
-// vidéo YouTube / TikTok / Instagram / Facebook / Vimeo seule sur sa ligne → lecteur intégré.
+// vidéo YouTube / TikTok / Instagram / Facebook / Vimeo ou fichier .mp4 seule sur sa ligne → lecteur intégré ;
+// lien direct vers une image / un GIF seul sur sa ligne → image affichée.
 (function (root) {
   var esc = function (s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -32,6 +33,16 @@
       ';margin:12px auto;border-radius:12px;overflow:hidden;background:#000"><iframe src="' + src.replace(/&/g, '&amp;') + '" loading="lazy" allowfullscreen ' +
       'allow="autoplay; encrypted-media; picture-in-picture; clipboard-write" referrerpolicy="strict-origin-when-cross-origin" ' +
       'style="position:absolute;inset:0;width:100%;height:100%;border:0" title="Vidéo"></iframe></div>';
+  }
+  // Lien direct vers une vidéo (.mp4, .webm…) ou une image / un GIF, seul sur sa ligne → lecteur ou image intégrés
+  function media(line) {
+    var u = line.trim().replace(/&amp;/g, '&');
+    if (!/^(https?:\/\/[^\s<>"']+|\/uploads\/[\w.-]+)$/i.test(u)) return '';
+    var p = u.split('#')[0];
+    if (/^https?:/i.test(u) && /\.(mp4|webm|mov|m4v)(\?[^\s]*)?$/i.test(p))
+      return '<video class="mdv" controls playsinline preload="metadata" src="' + esc(u) + '" style="display:block;width:100%;max-width:640px;margin:12px auto;border-radius:12px;background:#000"></video>';
+    if (/\.(png|jpe?g|gif|webp)(\?[^\s]*)?$/i.test(p)) return '<img src="' + esc(u) + '" alt="" loading="lazy">';
+    return '';
   }
   // Liens nus (https://…) rendus cliquables ; réseaux sociaux reconnus avec leur icône
   var SOCIAL = [[/(^|\.)facebook\.com$|^fb\.(watch|me)$/, '📘 Facebook'], [/(^|\.)instagram\.com$/, '📸 Instagram'], [/(^|\.)tiktok\.com$/, '🎵 TikTok'],
@@ -67,7 +78,7 @@
     lines.forEach(function (l) {
       var m;
       if (!l.trim()) { flushPara(); flushList(); return; }
-      var v = embed(l); if (v) { flushPara(); flushList(); out.push(v); return; }
+      var v = embed(l) || media(l); if (v) { flushPara(); flushList(); out.push(v); return; }
       if ((m = /^(#{1,3})\s+(.*)$/.exec(l))) { flushPara(); flushList(); var n = m[1].length + 1; out.push('<h' + n + '>' + inline(m[2]) + '</h' + n + '>'); return; }
       if (/^\s*(---+|\*\*\*+)\s*$/.test(l)) { flushPara(); flushList(); out.push('<hr>'); return; }
       if ((m = /^&gt;\s?(.*)$/.exec(l))) { flushPara(); flushList(); out.push('<blockquote>' + inline(m[1]) + '</blockquote>'); return; }

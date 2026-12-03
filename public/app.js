@@ -221,7 +221,7 @@ async function stock(v) {
 async function adminProduct(id) {
   const [cats, vendors] = await Promise.all([api('/api/categories'), api('/api/vendors')]);
   ProductEditor.open({ product: PRODS.find(x => x.id === id), categories: cats, vendors,
-    save: d => api('/api/products' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', d), fileUrl: pid => `/api/products/${pid}/file`, done: route });
+    save: d => api('/api/products' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', d), fileUrl: pid => `/api/products/${pid}/file`, upload: d => api('/api/uploads', 'POST', { data: d }), done: route });
 }
 async function adminDelProduct(id) {
   if (!confirm('Supprimer ce produit ? (masqué s\'il a déjà des commandes)')) return;
