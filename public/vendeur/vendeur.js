@@ -88,7 +88,7 @@ async function products(v) {
 }
 function productForm(id) {
   ProductEditor.open({ product: PRODUCTS.find(x => x.id === id), categories: ME.categories,
-    save: d => api('/api/products' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', d), fileUrl: pid => `/vendor/api/products/${pid}/file`, upload: d => api('/api/uploads', 'POST', { data: d }), done: route });
+    save: d => api('/api/products' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', d), fileUrl: pid => `/vendor/api/products/${pid}/file`, upload: d => api('/api/uploads', 'POST', { data: d }), html: !!ME.html, done: route });
 }
 async function delProduct(id) { if (confirm('Supprimer ce produit ?')) { await api('/api/products/' + id, 'DELETE'); route(); } }
 
