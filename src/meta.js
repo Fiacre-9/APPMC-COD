@@ -12,7 +12,7 @@ const cfg = () => ({
 });
 
 // Texte brut d'une description Markdown (Meta n'affiche pas le Markdown)
-const plain = (t) => String(t || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+const plain = (t) => String(t || '').replace(/\r/g, '').replace(/(^|\n)[ \t]*:::html[ \t]*\n[\s\S]*?\n[ \t]*:::[ \t]*(?=\n|$)/g, '$1').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
   .replace(/^#+\s*/gm, '').replace(/[*_`>]/g, '').replace(/^\s*[-•]\s+/gm, '• ').replace(/\n{3,}/g, '\n\n').trim();
 const photos = (p) => { try { const g = JSON.parse(p.gallery || '[]'); return g.length ? g : (p.image ? [p.image] : []); } catch { return p.image ? [p.image] : []; } };
 const money = (n, cur) => `${(+n || 0).toFixed(2)} ${cur}`;
