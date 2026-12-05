@@ -115,7 +115,7 @@
         '<label><input type="radio" name="type" value="digital"' + (p.type === 'digital' ? ' checked' : '') + ' onchange="PE.kind()"> 📥 Numérique<small>Payé en ligne (FlexPay), téléchargé</small></label></div>' +
       '<div class="pdig f" style="gap:8px">' + lb('Fichier à livrer (PDF, EPUB, ZIP, MP3, MP4… 100 Mo max)') +
         '<input type="file" class="pe-dfile" onchange="PE.dfile=this.files[0]||null">' + (p.digital_name ? '<small class="mut" style="display:block">Fichier actuel : 📎 ' + esc(p.digital_name) + ' (choisir un fichier le remplace)</small>' : '') +
-        lb('…ou lien d\'accès (Google Drive, cours en ligne…) donné après paiement') + '<input name="digital_url" placeholder="https://…" value="' + esc(p.digital_url) + '">' +
+        lb('…ou lien d\'accès (Google Drive, cours en ligne…) donné après paiement') + '<input name="digital_url" placeholder="https://… ou cours:lingala-chinois" value="' + esc(p.digital_url) + '">' +
         lb('Instructions affichées après paiement (Markdown, facultatif)') + '<textarea name="digital_note" rows="2" placeholder="Ex : mot de passe du cours, lien du groupe WhatsApp…">' + esc(p.digital_note) + '</textarea></div>' +
       lb('Nom du produit') + '<input name="name" value="' + esc(p.name) + '" required>' +
       '<div class="row"><div>' + lb('Prix de vente') + '<input name="price" type="number" step="0.01" min="0" value="' + (p.price == null ? '' : p.price) + '" required></div>' +
