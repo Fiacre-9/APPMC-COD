@@ -331,7 +331,7 @@ router.get('/achat/:ref', async (req, res) => {
   const p = db.prepare('SELECT digital_note, digital_url, digital_file FROM products WHERE id=?').get(s.product_id) || {};
   const dl = `/telecharger/${s.reference}?k=${s.token}`;
   const body = s.status === 'paid' ? `<div class="box receipt"><h1>✅ Paiement reçu</h1><p>Merci ${esc(s.name)} ! Votre achat <b>${esc(s.product_name)}</b> (${money(s.amount)}) est confirmé.</p>
-      <a class="btn r" href="${dl}">📥 Télécharger${p.digital_url && !p.digital_file ? ' / accéder' : ''}</a>
+      <a class="btn r" href="${dl}">${/^cours:/.test(p.digital_url || '') ? '▶️ Ouvrir le cours' : '📥 Télécharger' + (p.digital_url && !p.digital_file ? ' / accéder' : '')}</a>
       ${p.digital_note ? `<div class="md" style="margin-top:14px">${md.render(p.digital_note)}</div>` : ''}
       <p class="mut">🔖 Gardez cette page dans vos favoris : ce lien vous permet de télécharger à nouveau (${digital.MAX_DOWNLOADS} fois maximum). Référence : ${esc(s.reference)}</p></div>`
     : s.status === 'failed' ? `<div class="box receipt"><h1>❌ Paiement non abouti</h1><p>Le paiement de <b>${esc(s.product_name)}</b> a échoué ou a été annulé. Aucun montant n'a été validé.</p>
@@ -347,6 +347,8 @@ router.get('/achat/:ref', async (req, res) => {
 router.get('/telecharger/:ref', (req, res) => {
   const s = digital.bySale(req.params.ref, req.query.k);
   if (!s || s.status !== 'paid') return res.status(403).send(layout({ title: 'Accès refusé', catBar: false, body: '<p class="empty">Ce lien n\'est pas valide ou le paiement n\'est pas confirmé.</p>' }));
+  const pc = db.prepare('SELECT digital_url FROM products WHERE id=?').get(s.product_id) || {};
+  if (/^cours:[a-z0-9-]+$/.test(pc.digital_url || '')) return res.set('Cache-Control', 'no-store').redirect(`/cours/${s.reference}/${s.token}/`);
   if (s.downloads >= digital.MAX_DOWNLOADS) return res.status(403).send(layout({ title: 'Limite atteinte', catBar: false, body: '<p class="empty">Nombre maximum de téléchargements atteint. Contactez le vendeur.</p>' }));
   const p = db.prepare('SELECT digital_file, digital_name, digital_url FROM products WHERE id=?').get(s.product_id) || {};
   const file = digital.filePath(p.digital_file);
