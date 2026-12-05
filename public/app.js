@@ -221,7 +221,7 @@ async function stock(v) {
 async function adminProduct(id) {
   const [cats, vendors] = await Promise.all([api('/api/categories'), api('/api/vendors')]);
   ProductEditor.open({ product: PRODS.find(x => x.id === id), categories: cats, vendors,
-    save: d => api('/api/products' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', d), fileUrl: pid => `/api/products/${pid}/file`, upload: d => api('/api/uploads', 'POST', { data: d }), done: route });
+    save: d => api('/api/products' + (id ? '/' + id : ''), id ? 'PUT' : 'POST', d), fileUrl: pid => `/api/products/${pid}/file`, upload: d => api('/api/uploads', 'POST', { data: d }), html: true, done: route });
 }
 async function adminDelProduct(id) {
   if (!confirm('Supprimer ce produit ? (masqué s\'il a déjà des commandes)')) return;
@@ -413,6 +413,7 @@ async function settings(v) {
   <label>Texte du bouton<input name="form_button" value="${esc(s.form_button)}" placeholder="Commander — Paiement à la livraison"></label>
   <label>Sous-titre<input name="form_subtitle" value="${esc(s.form_subtitle)}"></label>
   <label>Badge urgence<input name="form_badge" value="${esc(s.form_badge)}" placeholder="Offre limitée"></label>
+  <label>HTML intégré dans les descriptions des vendeurs<select name="vendor_html"><option value="0" ${s.vendor_html === '1' ? '' : 'selected'}>Non : réservé à l'admin (recommandé)</option><option value="1" ${s.vendor_html === '1' ? 'selected' : ''}>Oui : les vendeurs peuvent l'utiliser</option></select></label>
   <label>Commande minimum pour confirmer (0 = aucune)<input name="min_order" type="number" min="0" step="0.01" value="${esc(s.min_order === '' || s.min_order == null ? '15' : s.min_order)}"></label>
   <label>Texte de garantie<input name="form_guarantee" value="${esc(s.form_guarantee)}"></label><button>Enregistrer</button></form></div>
   <div class="card"><h3>Intégrer le formulaire</h3><p>Page hébergée : <code>${location.origin}/commande.html?product_id=1</code></p>

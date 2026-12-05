@@ -3,7 +3,8 @@
 // Pris en charge : # titres, **gras**, *italique*, `code`, [lien](https://…), ![image](https://…),
 // listes - / 1., > citation, --- séparateur, retours à la ligne, liens nus cliquables,
 // vidéo YouTube / TikTok / Instagram / Facebook / Vimeo ou fichier .mp4 seule sur sa ligne → lecteur intégré ;
-// lien direct vers une image / un GIF seul sur sa ligne → image affichée.
+// lien direct vers une image / un GIF seul sur sa ligne → image affichée ;
+// bloc :::html … ::: = page web autonome (HTML, CSS, JavaScript) affichée dans un cadre ISOLÉ (sandbox sans accès au site).
 (function (root) {
   var esc = function (s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -34,6 +35,31 @@
       'allow="autoplay; encrypted-media; picture-in-picture; clipboard-write" referrerpolicy="strict-origin-when-cross-origin" ' +
       'style="position:absolute;inset:0;width:100%;height:100%;border:0" title="Vidéo"></iframe></div>';
   }
+  // ---------- Page web autonome : bloc :::html … ::: ----------
+  // Le code est placé dans un iframe « sandbox » SANS allow-same-origin : la page a une origine opaque, elle ne peut lire ni les
+  // cookies, ni le stockage, ni l'admin du site ; ni formulaires ni redirection de la page parente. Ses liens s'ouvrent dans un nouvel onglet.
+  var HTML_BLOCK = /(^|\n)[ \t]*:::html[ \t]*\n([\s\S]*?)\n[ \t]*:::[ \t]*(?=\n|$)/g;
+  var MAX_HTML = 300000, MAX_BLOCKS = 5, seq = 0;
+  var EMBED_SCRIPT = '<script>(function(){var id="__ID__";function s(){try{parent.postMessage({mirebEmbed:id,h:Math.ceil(Math.max(document.documentElement.scrollHeight,document.body?document.body.scrollHeight:0))},"*")}catch(e){}}' +
+    'addEventListener("load",s);if(window.ResizeObserver)new ResizeObserver(s).observe(document.documentElement);setTimeout(s,300);s()})()<\/script>';
+  function wrapDoc(src, id) {
+    var base = '<base target="_blank">', s = String(src);
+    if (/<head[^>]*>/i.test(s)) s = s.replace(/<head[^>]*>/i, function (m) { return m + base; });
+    else if (/<html[^>]*>/i.test(s)) s = s.replace(/<html[^>]*>/i, function (m) { return m + '<head>' + base + '</head>'; });
+    else s = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' + base +
+      '<style>body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}</style></head><body>' + s + '</body></html>';
+    var sc = EMBED_SCRIPT.replace('__ID__', id);
+    return /<\/body>/i.test(s) ? s.replace(/<\/body>/i, function () { return sc + '</body>'; }) : s + sc;
+  }
+  function htmlEmbed(code) {
+    if (code.length > MAX_HTML) return '<p><em>Page HTML trop longue (300 000 caractères maximum).</em></p>';
+    var id = 'e' + (++seq) + Math.random().toString(36).slice(2, 8);
+    return '<iframe class="mdhtml" data-embed="' + id + '" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" loading="lazy" ' +
+      'title="Contenu intégré" style="display:block;width:100%;height:420px;min-height:80px;border:0;margin:14px 0;background:transparent" srcdoc="' + esc(wrapDoc(code, id)) + '"></iframe>';
+  }
+  // Même description sans les blocs HTML (flux Meta, balise description, résumés)
+  function stripHtml(src) { return String(src == null ? '' : src).replace(/\r/g, '').replace(HTML_BLOCK, '$1'); }
+
   // Lien direct vers une vidéo (.mp4, .webm…) ou une image / un GIF, seul sur sa ligne → lecteur ou image intégrés
   function media(line) {
     var u = line.trim().replace(/&amp;/g, '&');
@@ -72,12 +98,18 @@
   }
 
   function render(src) {
-    var lines = esc(src).replace(/\r/g, '').split('\n'), out = [], para = [], list = null;
+    var blocks = [];
+    src = String(src == null ? '' : src).replace(/\r/g, '').replace(HTML_BLOCK, function (all, pre, code) {
+      blocks.push(blocks.length < MAX_BLOCKS ? htmlEmbed(code) : '');
+      return pre + '\n@@MIREB_HTML_' + (blocks.length - 1) + '@@\n';
+    });
+    var lines = esc(src).split('\n'), out = [], para = [], list = null;
     var flushPara = function () { if (para.length) { out.push('<p>' + para.map(inline).join('<br>') + '</p>'); para = []; } };
     var flushList = function () { if (list) { out.push('<' + list.tag + '>' + list.items.map(function (i) { return '<li>' + inline(i) + '</li>'; }).join('') + '</' + list.tag + '>'); list = null; } };
     lines.forEach(function (l) {
       var m;
       if (!l.trim()) { flushPara(); flushList(); return; }
+      if ((m = /^@@MIREB_HTML_(\d+)@@$/.exec(l.trim()))) { flushPara(); flushList(); out.push(blocks[+m[1]] || ''); return; }
       var v = embed(l) || media(l); if (v) { flushPara(); flushList(); out.push(v); return; }
       if ((m = /^(#{1,3})\s+(.*)$/.exec(l))) { flushPara(); flushList(); var n = m[1].length + 1; out.push('<h' + n + '>' + inline(m[2]) + '</h' + n + '>'); return; }
       if (/^\s*(---+|\*\*\*+)\s*$/.test(l)) { flushPara(); flushList(); out.push('<hr>'); return; }
@@ -96,6 +128,6 @@
     return out.join('\n');
   }
 
-  var api = { render: render, escape: esc };
+  var api = { render: render, escape: esc, stripHtml: stripHtml };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.MirebMarkdown = api;
 })(this);

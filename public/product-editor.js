@@ -99,6 +99,34 @@
   PE.link = function () { MD.link(ta()); };
   PE.video = function () { MD.video(ta()); };
   PE.image = function (btn) { MD.image(ta(), PE.cfg && PE.cfg.upload, btn); };
+  // Page web autonome (HTML / CSS / JavaScript) : bloc :::html … ::: affiché dans un cadre isolé sur la page produit
+  PE.htmlBlock = function () {
+    MD.put(ta(), MD.own(ta()) + '\n:::html\n<div style="padding:18px;text-align:center;font-family:sans-serif">\n  <h2 style="margin:0 0 8px">Votre titre</h2>\n  <p style="margin:0;color:#555">Votre contenu HTML ici…</p>\n</div>\n:::\n\n');
+  };
+  PE.htmlFile = function () {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.html,.htm,text/html';
+    inp.onchange = function () {
+      var f = inp.files[0]; if (!f) return;
+      if (f.size > 300000) return window.toast('Page trop lourde (300 Ko maximum)');
+      var r = new FileReader();
+      r.onload = function () {
+        var code = String(r.result || '').replace(/\r/g, '').replace(/^[ \t]*:::[ \t]*$/gm, ' :::').trim();
+        if (!code) return window.toast('Fichier vide');
+        MD.put(ta(), MD.own(ta()) + '\n:::html\n' + code + '\n:::\n\n'); window.toast('Page HTML ajoutée à la description');
+      };
+      r.readAsText(f);
+    };
+    inp.click();
+  };
+  if (!window.__mirebEmbedListener) {   // les aperçus d'iframe ajustent leur hauteur au contenu
+    window.__mirebEmbedListener = true;
+    window.addEventListener('message', function (e) {
+      var d = e.data; if (!d || !d.mirebEmbed) return;
+      var fs = document.querySelectorAll('iframe.mdhtml');
+      for (var i = 0; i < fs.length; i++) if (fs[i].contentWindow === e.source && fs[i].getAttribute('data-embed') === String(d.mirebEmbed))
+        fs[i].style.height = Math.min(Math.max(parseInt(d.h, 10) || 0, 60), 30000) + 'px';
+    });
+  }
   PE.preview = function () {
     var out = q('.mdprev'), on = out.hidden; out.hidden = !on; ta().hidden = on; q('.mdpv').classList.toggle('on', on);
     if (on) out.innerHTML = window.MirebMarkdown.render(ta().value) || '<span class="mut">Rien à afficher</span>';
@@ -130,9 +158,9 @@
       lb('Description complète — Markdown') + '<div class="mdbar"><button type="button" onclick="PE.wrap(\'**\',\'**\',\'gras\')"><b>B</b></button><button type="button" onclick="PE.wrap(\'*\',\'*\',\'italique\')"><i>I</i></button>' +
       '<button type="button" onclick="PE.line(\'## \')">Titre</button><button type="button" onclick="PE.line(\'- \')">• Liste</button><button type="button" onclick="PE.line(\'✅ \')">✅</button>' +
       '<button type="button" onclick="PE.line(\'> \')">❝ Citation</button><button type="button" onclick="PE.link()">🔗 Lien</button>' +
-      '<button type="button" onclick="PE.video()">🎬 Vidéo</button><button type="button" onclick="PE.image(this)">🖼️ Image / GIF</button><button type="button" class="mdpv" onclick="PE.preview()">👁 Aperçu</button></div>' +
+      '<button type="button" onclick="PE.video()">🎬 Vidéo</button><button type="button" onclick="PE.image(this)">🖼️ Image / GIF</button>' + (cfg.html ? '<button type="button" onclick="PE.htmlBlock()">🌐 HTML</button><button type="button" onclick="PE.htmlFile()">📄 Page HTML</button>' : '') + '<button type="button" class="mdpv" onclick="PE.preview()">👁 Aperçu</button></div>' +
       '<textarea name="description" class="mdtxt" rows="9" placeholder="## Pourquoi choisir ce produit ?&#10;- **Qualité** premium&#10;&#10;Collez un lien YouTube / TikTok / Instagram / Facebook seul sur une ligne : la vidéo s\'affiche.">' + esc(p.description) + '</textarea>' +
-      '<small class="mut">🔗 ajoute un lien · 🎬 colle un lien vidéo (YouTube, TikTok, Instagram, Facebook, Vimeo ou fichier .mp4) · 🖼️ envoie une image ou un GIF (3 Mo max)</small>' +
+      '<small class="mut">🔗 ajoute un lien · 🎬 colle un lien vidéo (YouTube, TikTok, Instagram, Facebook, Vimeo ou fichier .mp4) · 🖼️ envoie une image ou un GIF (3 Mo max)' + (cfg.html ? ' · 🌐 insère une page web autonome (HTML, CSS, JavaScript) ou 📄 importe un fichier .html' : '') + '</small>' +
       '<div class="mdprev" hidden></div>' +
       '<label><input type="checkbox" name="active" style="width:auto"' + (p.active ? ' checked' : '') + '> Visible dans la boutique</label>' +
       '<button class="pe-save">Enregistrer</button></form>');
