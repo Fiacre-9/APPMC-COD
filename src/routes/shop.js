@@ -130,6 +130,8 @@ a{color:inherit;text-decoration:none}img{max-width:100%;display:block}
 `;
 
 // Script de page : galerie, bouton « Commander maintenant » (défile + curseur dans le 1er champ)
+// Les pages HTML intégrées (iframe isolé) annoncent leur hauteur par postMessage ; on vérifie l'iframe émettrice et son identifiant
+const EMBED_JS = `addEventListener('message',function(e){var d=e.data;if(!d||!d.mirebEmbed)return;var f=document.querySelectorAll('iframe.mdhtml');for(var i=0;i<f.length;i++){if(f[i].contentWindow===e.source&&f[i].getAttribute('data-embed')===String(d.mirebEmbed))f[i].style.height=Math.min(Math.max(parseInt(d.h,10)||0,60),30000)+'px'}});`;
 const JS = `document.querySelectorAll('.th button').forEach(function(b){b.onclick=function(){
   document.getElementById('mimg').src=b.dataset.src;document.querySelectorAll('.th button').forEach(function(x){x.classList.toggle('on',x===b)})}});
 function goForm(){var f=document.getElementById('mireb-commande');if(!f)return;f.scrollIntoView({behavior:'smooth',block:'start'});
@@ -170,7 +172,7 @@ ${catbar}<main class="wrap">${body}</main>
 <br><br><button type="button" class="btn r" data-pwa-install hidden>📲 Installer l'application</button></footer>
 <nav class="bn" aria-label="Navigation">${bn('home', '/boutique', '🏠', 'Maison')}${bn('cats', '/boutique#categories', '☰', 'Catégories')}
 ${bn('', nav === 'product' ? '#mireb-commande" data-goto-form="1' : '/boutique?tout=1', '🛒', 'Commander', 'cmd')}${bn('suivi', '/suivi', '🚚', 'Suivi')}${bn('', '/vendeur/', '👤', 'Vendre')}</nav>
-<script>${JS}</script><script src="/pwa.js" data-app="${esc(name)}" data-color="#E8342A" data-icon="/icons/boutique-192.png" data-offset="76"${nav === 'product' ? ' data-auto="0"' : ''}></script></body></html>`;
+<script>${JS}${EMBED_JS}</script><script src="/pwa.js" data-app="${esc(name)}" data-color="#E8342A" data-icon="/icons/boutique-192.png" data-offset="76"${nav === 'product' ? ' data-auto="0"' : ''}></script></body></html>`;
 }
 
 const NEW_DAYS = 14;
@@ -252,7 +254,7 @@ router.get('/p/:slug', (req, res) => {
   const canal = /^\d+$/.test(req.query.canal || req.query.mireb_canal || '') ? (req.query.canal || req.query.mireb_canal) : '';
   const related = db.prepare(`SELECT p.* ${FROM} WHERE ${VISIBLE} AND p.id<>? AND (p.category=? OR p.vendor_id IS ?) ORDER BY (p.category=?) DESC, p.id DESC LIMIT 10`)
     .all(p.id, p.category || '#', p.vendor_id, p.category || '#');
-  const plain = String(p.short_description || p.description || '').replace(/[#*_>`\[\]()!-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160);
+  const plain = md.stripHtml(p.short_description || p.description || '').replace(/[#*_>`\[\]()!-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160);
   const track = ['ViewContent', { content_ids: [String(p.id)], content_type: 'product', content_name: p.name, value: +p.price,
     currency: (getSetting('currency_code') || 'USD').toUpperCase() }];
   res.send(layout({ title: p.name, desc: plain, image: imgs[0], nav: 'product', currentCat: p.category, track, body: `<div class="sp">
@@ -276,7 +278,7 @@ router.get('/boutique/:slug', (req, res) => {
   const v = db.prepare('SELECT * FROM vendors WHERE slug=? AND active=1').get(req.params.slug);
   if (!v) return res.status(404).send(layout({ title: 'Boutique introuvable', body: '<p class="empty">Cette boutique n\'existe pas.</p>' }));
   const list = db.prepare(`SELECT p.* ${FROM} WHERE p.vendor_id=? AND ${VISIBLE} ORDER BY p.id DESC`).all(v.id);
-  res.send(layout({ title: `${v.shop_name} — ${shopName()}`, desc: String(v.description || '').slice(0, 160), body: `<div class="vhead">
+  res.send(layout({ title: `${v.shop_name} — ${shopName()}`, desc: md.stripHtml(v.description || '').slice(0, 160), body: `<div class="vhead">
     <div class="vav">${esc([...(v.shop_name || '?')][0].toUpperCase())}</div><div><h1>${esc(v.shop_name)}</h1><p>${list.length} produit${list.length > 1 ? 's' : ''} · Paiement à la livraison</p></div></div>
     ${v.description ? `<div class="desc" style="margin:0"><div class="md">${md.render(v.description)}</div></div>` : ''}
     ${section('Produits de la boutique', grid(list))}` }));

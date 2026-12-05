@@ -2,7 +2,7 @@
 const router = require('express').Router();
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
-const { db, STATUSES, categories } = require('../db');
+const { db, STATUSES, categories, getSetting } = require('../db');
 const S = require('../services');
 const push = require('../push');
 const meta = require('../meta');
@@ -47,8 +47,15 @@ module.exports = (SECRET) => {
     if (!p) throw new Error('Produit introuvable'); return p;
   };
 
-  router.get('/api/me', (req, res) => res.json({ ...req.vendor, statuses: STATUSES, categories: categories(), currency: process.env.CURRENCY || '$' }));
+  // Pages web autonomes (bloc :::html) : réservées à l'admin tant qu'il n'autorise pas les vendeurs (Paramètres)
+  const htmlAllowed = () => getSetting('vendor_html') === '1';
+  const noHtml = (body) => {
+    if (!htmlAllowed() && ['description', 'short_description', 'digital_note'].some(k => /(^|\n)[ \t]*:::html[ \t]*(\n|$)/.test(String(body[k] || ''))))
+      throw new Error("Le HTML intégré n'est pas autorisé pour les vendeurs. Demandez l'accès à l'administrateur.");
+  };
+  router.get('/api/me', (req, res) => res.json({ ...req.vendor, statuses: STATUSES, categories: categories(), currency: process.env.CURRENCY || '$', html: htmlAllowed() }));
   router.put('/api/me', wrap((req, res) => {
+    noHtml(req.body);
     const d = pick(req.body, ['shop_name', 'phone', 'whatsapp', 'description']); const k = Object.keys(d);
     if (k.length) db.prepare(`UPDATE vendors SET ${k.map(x => x + '=?')} WHERE id=?`).run(...Object.values(d), req.vendor.id);
     if ((req.body.password || '').length) {
@@ -70,9 +77,10 @@ module.exports = (SECRET) => {
   // ---------- Produits ----------
   router.get('/api/products', (req, res) => res.json(db.prepare('SELECT * FROM products WHERE vendor_id=? ORDER BY id DESC').all(req.vendor.id)));
   router.post('/api/products', wrap((req, res) => {
+    noHtml(req.body);
     const id = P.createProduct(req.body, { vendor_id: req.vendor.id }); meta.scheduleSync(); res.json({ id });
   }));
-  router.put('/api/products/:id', wrap((req, res) => { P.updateProduct(own(req), req.body); meta.scheduleSync(); res.json({ ok: true }); }));
+  router.put('/api/products/:id', wrap((req, res) => { noHtml(req.body); P.updateProduct(own(req), req.body); meta.scheduleSync(); res.json({ ok: true }); }));
   router.delete('/api/products/:id', wrap((req, res) => { P.removeProduct(own(req)); meta.scheduleSync(); res.json({ ok: true }); }));
   // Image ou GIF inséré dans une description (data URL base64 → /uploads/…, 3 Mo maximum)
   router.post('/api/uploads', wrap((req, res) => res.json({ url: require('../uploads').saveImage(req.body.data) })));
