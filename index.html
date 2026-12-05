@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lingala &amp; Chinois – Mini-cours</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eaf4fc;--fg:#1f2a37;--card:#fff;--muted:#5b6b7c;--line:#bfdcf2;--blue:#2f80c8;--yel:#f5c518;--lin:#15803d;--zh:#c0392b;--ok:#15803d;--ko:#b91c1c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161b;--fg:#ecebe6;--card:#1d2027;--muted:#9aa0ab;--line:#2c303a;--lin:#4ade80;--zh:#f87171;--ok:#4ade80;--ko:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14161b;--fg:#ecebe6;--card:#1d2027;--muted:#9aa0ab;--line:#2c303a;--lin:#4ade80;--zh:#f87171;--ok:#4ade80;--ko:#f87171;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:24px 16px 8px;max-width:720px;margin:0 auto}
+h1{margin:0 0 4px;font-size:1.6rem;color:var(--blue)}
+header p{margin:0;color:var(--muted)}
+nav{display:flex;gap:8px;overflow-x:auto;padding:12px 16px;max-width:720px;margin:0 auto}
+nav button{flex:0 0 auto;border:2px solid var(--blue);background:var(--card);color:var(--fg);padding:8px 14px;border-radius:999px;font:inherit;font-size:.9rem;cursor:pointer}
+nav button.on{background:var(--blue);color:#fff;border-color:var(--yel)}
+main{max-width:720px;margin:0 auto;padding:0 16px 40px}
+h2{font-size:1.3rem;margin:8px 0 12px}
+.card{background:var(--card);border:3px solid var(--blue);box-shadow:0 0 0 3px var(--yel);border-radius:14px;padding:14px;margin:6px 3px 20px}
+.card h3{margin:0 0 8px;font-size:1.05rem}
+.lin h3{color:var(--lin)}.zh h3{color:var(--zh)}
+
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td:first-child{color:var(--muted);width:38%}
+.py{display:block;color:var(--muted);font-size:.8rem}
+.hz{font-size:1.15rem}
+.say{border:0;background:none;cursor:pointer;font-size:1rem;padding:0 4px}
+.q{margin:10px 0}
+.q p{margin:0 0 6px;font-weight:600}
+.opt{display:block;width:100%;text-align:left;margin:4px 0;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);font:inherit;cursor:pointer}
+.opt.good{border-color:var(--ok);color:var(--ok);font-weight:600}
+.opt.bad{border-color:var(--ko);color:var(--ko)}
+.tip{color:var(--muted);font-size:.9rem;margin:8px 0 0}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:16px}
+</style>
+</head>
+<body>
+<header>
+<h1>Lingala &amp; Chinois</h1>
+<p>Mini-cours pour débutants : 5 leçons courtes, avec quiz.</p>
+</header>
+<nav id="tabs"></nav>
+<p id="msg" class="tip" style="padding:0 16px;max-width:720px;margin:0 auto"></p>
+<main id="lesson"></main>
+<footer>Astuce : le bouton 🔊 lit les mots chinois à voix haute.</footer>
+<script>
+var L=[
+{t:"Salutations",
+lin:[["Bonjour","Mbote"],["Quoi de neuf ?","Sango nini ?"],["Tout va bien","Sango malamu"],["Tu vas bien ?","Ozali malamu ?"],["Je vais bien","Nazali malamu"],["Merci","Matondi"],["À bientôt","Tokutana lisusu"]],
+zh:[["Bonjour","你好","nǐ hǎo"],["Comment vas-tu ?","你好吗？","nǐ hǎo ma"],["Je vais bien","我很好","wǒ hěn hǎo"],["Et toi ?","你呢？","nǐ ne"],["Merci","谢谢","xièxie"],["Au revoir","再见","zàijiàn"]],
+tip:"Pour saluer plusieurs personnes en lingala : Mbote na bino.",
+q:[["Que veut dire « Mbote » ?",["Merci","Bonjour","Au revoir"],1],["Comment dit-on « merci » en chinois ?","谢谢|你好|再见".split("|"),0]]},
+{t:"Se présenter",
+lin:[["Je m'appelle…","Nkombo na ngai ezali…"],["Comment t'appelles-tu ?","Nkombo na yo nini ?"],["Je viens de…","Nautaki na…"],["Enchanté(e)","Nasepeli kokutana na yo"]],
+zh:[["Je m'appelle…","我叫…","wǒ jiào"],["Comment t'appelles-tu ?","你叫什么名字？","nǐ jiào shénme míngzi"],["Je suis congolais(e)","我是刚果人","wǒ shì Gāngguǒ rén"],["Enchanté(e)","很高兴认识你","hěn gāoxìng rènshi nǐ"]],
+tip:"Exemple : Nkombo na ngai ezali Jean. / 我叫 Jean。",
+q:[["« Nkombo na ngai ezali… » veut dire :",["Merci","Au revoir","Je m'appelle…"],2],["« 我叫 » (wǒ jiào) veut dire :",["Je m'appelle","Où vas-tu ?","Merci"],0]]},
+{t:"Les nombres de 1 à 10",
+lin:[["1","moko"],["2","mibale"],["3","misato"],["4","minei"],["5","mitano"],["6","motoba"],["7","sambo"],["8","mwambe"],["9","libwa"],["10","zomi"]],
+zh:[["1","一","yī"],["2","二","èr"],["3","三","sān"],["4","四","sì"],["5","五","wǔ"],["6","六","liù"],["7","七","qī"],["8","八","bā"],["9","九","jiǔ"],["10","十","shí"]],
+tip:"En chinois, 四 (sì) et 十 (shí) se ressemblent : écoute bien les sons.",
+q:[["Que veut dire « misato » ?",["2","3","5"],1],["Comment dit-on 8 en chinois ?","六 (liù)|八 (bā)|九 (jiǔ)".split("|"),1]]},
+{t:"Politesse",
+lin:[["Merci beaucoup","Matondi mingi"],["S'il te plaît","Nabondeli yo"],["Pardon / Excuse-moi","Limbisa ngai"],["De rien","Eloko te"],["D'accord","Ya malamu"]],
+zh:[["S'il vous plaît","请","qǐng"],["Merci beaucoup","非常感谢","fēicháng gǎnxiè"],["De rien","不客气","bú kèqi"],["Pardon / Désolé","对不起","duìbuqǐ"],["Ce n'est pas grave","没关系","méi guānxi"]],
+tip:"Un petit mot de politesse ouvre beaucoup de portes au marché !",
+q:[["« Limbisa ngai » veut dire :",["Bonjour","Merci","Pardon"],2],["« 不客气 » (bú kèqi) veut dire :",["De rien","Au revoir","Pardon"],0]]},
+{t:"Questions simples",
+lin:[["Qui ?","Nani ?"],["Quoi ?","Nini ?"],["Où ?","Wapi ?"],["Quand ?","Ntango nini ?"],["Comment ?","Boni ?"],["Pourquoi ?","Mpo na nini ?"]],
+zh:[["Qui ?","谁","shéi"],["Quoi ?","什么","shénme"],["Où ?","哪里","nǎlǐ"],["Quand ?","什么时候","shénme shíhou"],["Combien ?","多少","duōshao"],["Pourquoi ?","为什么","wèishénme"]],
+tip:"Exemple : Ozali wapi ? (Où es-tu ?) / 你在哪里？(nǐ zài nǎlǐ)",
+q:[["« Wapi ? » veut dire :",["Qui ?","Où ?","Pourquoi ?"],1],["« 什么 » (shénme) veut dire :",["Où ?","Qui ?","Quoi ?"],2]]}
+];
+var cur=0,tabs=document.getElementById("tabs"),box=document.getElementById("lesson");
+var voices=[];function loadV(){try{voices=speechSynthesis.getVoices()}catch(e){}}
+loadV();try{speechSynthesis.onvoiceschanged=loadV}catch(e){}
+function play(f,fb){var m=document.getElementById("msg");m.textContent="";var a=new Audio(f),d=0;function ko(){if(d)return;d=1;fb?fb():m.textContent="Audio bientôt disponible."}a.onerror=ko;try{a.play().catch(ko)}catch(e){ko()}}
+function say(t){var m=document.getElementById("msg");m.textContent="";
+try{var u=new SpeechSynthesisUtterance(t);u.lang="zh-CN";u.rate=.8;
+var v=voices.filter(function(x){return /zh|cmn/i.test(x.lang)})[0];
+if(v){u.voice=v}else{m.textContent="Aucune voix chinoise trouvée sur cet appareil. Installe-la dans les réglages de synthèse vocale du téléphone."}
+speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){m.textContent="La lecture audio n’est pas disponible ici."}}
+function show(i){
+cur=i;var l=L[i],h="<h2>Leçon "+(i+1)+" : "+l.t+"</h2>";
+h+='<div class="card lin"><h3>🇨🇩 Lingala</h3><div class="wrap"><table>'+l.lin.map(function(r,k){return"<tr><td>"+r[0]+"</td><td><b>"+r[1]+'</b><button class="say" data-f="audio/lin-'+(i+1)+"-"+k+'.mp3" aria-label="Écouter">🔊</button></td></tr>'}).join("")+"</table></div></div>";
+h+='<div class="card zh"><h3>🇨🇳 Chinois</h3><div class="wrap"><table>'+l.zh.map(function(r,k){return'<tr><td>'+r[0]+'</td><td><span class="hz">'+r[1]+'</span><button class="say" data-k="'+k+'" aria-label="Écouter">🔊</button><span class="py">'+r[2]+"</span></td></tr>"}).join("")+"</table></div></div>";
+h+='<p class="tip">💡 '+l.tip+"</p>";
+h+='<div class="card"><h3>Quiz</h3>'+l.q.map(function(q,n){return'<div class="q"><p>'+q[0]+"</p>"+q[1].map(function(o,k){return'<button class="opt" data-n="'+n+'" data-k="'+k+'">'+o+"</button>"}).join("")+"</div>"}).join("")+"</div>";
+box.innerHTML=h;
+box.querySelectorAll(".say").forEach(function(b){b.onclick=function(){if(b.dataset.f){play(b.dataset.f);return}var r=l.zh[b.dataset.k];play("audio/zh-"+(i+1)+"-"+b.dataset.k+".mp3",function(){say(r[1].replace("…",""))})}});
+box.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){
+var n=+b.dataset.n,k=+b.dataset.k,ok=l.q[n][2]===k;
+box.querySelectorAll('.opt[data-n="'+n+'"]').forEach(function(x){x.className="opt"+(+x.dataset.k===l.q[n][2]?" good":"")});
+if(!ok)b.className="opt bad"}});
+Array.prototype.forEach.call(tabs.children,function(t,k){t.className=k===i?"on":""});
+window.scrollTo(0,0)}
+L.forEach(function(l,i){var b=document.createElement("button");b.textContent=(i+1)+". "+l.t;b.onclick=function(){show(i)};tabs.appendChild(b)});
+show(0);
+</script>
+</body>
+</html>
