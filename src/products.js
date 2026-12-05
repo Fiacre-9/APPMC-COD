@@ -19,7 +19,7 @@ function productInput(body, current = null) {
   if (d.active !== undefined) d.active = d.active && d.active !== '0' ? 1 : 0;
   if (d.options !== undefined) d.options = JSON.stringify(S.normalizeOptions(d.options));
   if (d.type !== undefined && !['physical', 'digital'].includes(d.type)) throw new Error('Type de produit invalide');
-  if (d.digital_url) { d.digital_url = String(d.digital_url).trim(); if (!/^https:\/\/\S+$/.test(d.digital_url)) throw new Error('Lien de téléchargement : adresse https:// complète'); }
+  if (d.digital_url) { d.digital_url = String(d.digital_url).trim(); if (!/^(https:\/\/\S+|cours:[a-z0-9-]{2,40})$/.test(d.digital_url)) throw new Error('Lien d\'accès : adresse https:// complète, ou cours:nom-du-dossier pour un cours hébergé ici'); }
   if (d.digital_note !== undefined) d.digital_note = String(d.digital_note).slice(0, 2000);
   if (d.category && !categories().some(c => c.slug === d.category)) throw new Error('Catégorie inconnue');
   // Photos : on garde celles déjà enregistrées pour ce produit (gallery_keep) + les nouvelles (gallery_new, data URL)
