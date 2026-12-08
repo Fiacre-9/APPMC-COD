@@ -7,12 +7,18 @@ const meta = require('../meta');
 const digital = require('../digital');
 
 // Formulaire COD public (landing page, widget, page produit)
+// Numéros congolais « 0812345678 », « 812345678 », « +243 81 234 56 78 », « +243 (0)81… » → « +243812345678 » (un seul format partout : suivi, clients, WhatsApp, Meta)
+const normPhone = (raw) => {
+  const p = String(raw || '').replace(/[^\d+]/g, '').replace(/^00/, '+');
+  const m = /^\+?243(?:0)?(\d{9})$/.exec(p) || /^0(\d{9})$/.exec(p) || /^([89]\d{8})$/.exec(p);
+  return m ? '+243' + m[1] : p;
+};
 router.post('/lead', (req, res) => {
   const { name, address, city, product_id, qty, canal, options } = req.body;
   // Téléphone : on accepte espaces, points, tirets, parenthèses (ex. « +243 (0)81.234.5678 ») et on ne garde que chiffres et « + »
-  const phone = String(req.body.phone || '').replace(/[^\d+]/g, '');
+  const phone = normPhone(req.body.phone);
   if (!name || !phone || !address) return res.status(400).json({ error: 'Nom, téléphone et adresse sont obligatoires' });
-  if (!/^\+?\d{8,15}$/.test(phone)) return res.status(400).json({ error: 'Téléphone invalide : entrez 8 à 15 chiffres (ex : 0812345678)' });
+  if (!/^\+?\d{8,15}$/.test(phone)) return res.status(400).json({ error: 'Téléphone invalide : entrez votre numéro après +243 (ex : 812345678)' });
   // Produit masqué par son vendeur ou vendeur suspendu : plus de commande possible
   if (product_id && db.prepare(`SELECT 1 FROM products p LEFT JOIN vendors v ON v.id=p.vendor_id
     WHERE (p.id=? OR p.wc_id=?) AND (p.active=0 OR v.active=0)`).get(product_id, product_id))
