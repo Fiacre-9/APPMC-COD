@@ -31,11 +31,25 @@
         (p && !el.hasAttribute('data-compact') ? '<b style="font-size:18px">' + esc(el.getAttribute('data-titre') || p.name) + '</b><div>' + (el.getAttribute('data-prix-barre') ? '<s style="color:#888">' + esc(el.getAttribute('data-prix-barre')) + '</s> ' : '') + '<b style="color:' + col + ';font-size:20px">' + esc(el.getAttribute('data-prix') || money(p.price)) + '</b></div>' : '') +
         variants + qtyRow +
         '<small style="color:#555">' + esc(c.subtitle) + '</small>' +
-        ['name|Nom complet', 'phone|Téléphone (ex : 0812345678)', 'address|Adresse complète', 'city|Ville'].map(function (f) { f = f.split('|');
+        ['name|Nom complet', 'phone|', 'address|Adresse complète', 'city|Ville'].map(function (f) { f = f.split('|');
+          if (f[0] === 'phone') return '<div style="display:flex;align-items:stretch;border:1px solid #d1d5db;border-radius:8px;overflow:hidden;background:#fff">' +
+            '<span data-cc style="display:flex;align-items:center;padding:0 12px;background:#f3f4f6;font-weight:bold;font-size:16px;white-space:nowrap;border-right:1px solid #d1d5db">🇨🇩 +243</span>' +
+            '<input name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" required pattern="[89][0-9]{8}" title="9 chiffres après +243, par exemple 812345678" maxlength="16" placeholder="ex : 812 345 678" style="flex:1;min-width:0;border:0;padding:12px;font-size:16px;outline:none;background:#fff"></div>';
           return '<input name="' + f[0] + '" placeholder="' + f[1] + '" ' + (f[0] !== 'city' ? 'required' : '') + (f[0] === 'phone' ? ' type="tel" autocomplete="tel"' : '') + ' style="' + inp + '">'; }).join('') +
         '<button data-submit style="background:' + col + ';color:#fff;border:0;padding:14px;border-radius:8px;font-size:17px;font-weight:bold;cursor:pointer">' + esc(c.button) + '</button>' +
         '<small style="text-align:center;color:#555">' + esc(c.guarantee) + (+c.min_order > 0 ? '<br>📦 Commande minimum pour confirmer : ' + esc(money(c.min_order)) : '') + '</small><div class="mireb-msg" style="color:#dc2626;font-weight:600"></div></form>';
       var form = el.querySelector('form');
+      // Téléphone : l'indicatif +243 est affiché ; on garde les 9 chiffres (0812345678, +243 812… ou 812… donnent le même numéro). Un numéro d'un autre pays se tape avec « + ».
+      (function () {
+        var ph = form.phone, cc = form.querySelector('[data-cc]');
+        function fix() {
+          var v = ph.value.replace(/[^\d+]/g, '').replace(/^00/, '+');
+          if (v.charAt(0) === '+' && v.indexOf('+243') !== 0) { ph.pattern = '\\+\\d{8,15}'; cc.style.display = 'none'; ph.value = v.slice(0, 16); return; }
+          cc.style.display = ''; ph.pattern = '[89][0-9]{8}';
+          ph.value = v.replace(/^\+?243/, '').replace(/^0+/, '').replace(/\D/g, '').slice(0, 9);
+        }
+        ph.addEventListener('input', fix);
+      })();
       // Total en direct : (prix + suppléments) × quantité
       function refresh() {
         if (!p) return;
