@@ -22,7 +22,10 @@ function notifyCourier(courierId, o) {
 // ---------- CRM ----------
 function upsertCustomer({ name, phone, address, city }) {
   const p = String(phone || '').trim();
-  const ex = db.prepare('SELECT * FROM customers WHERE phone=?').get(p);
+  // Même client si le numéro est écrit autrement (0812…, 812…, +243812…) : on compare les 9 derniers chiffres
+  const key = p.replace(/\D/g, '').slice(-9);
+  const ex = db.prepare('SELECT * FROM customers WHERE phone=?').get(p) || (key.length === 9 ?
+    db.prepare(`SELECT * FROM customers WHERE substr(replace(replace(replace(replace(phone,' ',''),'+',''),'-',''),'.',''),-9)=? LIMIT 1`).get(key) : null);
   if (ex) {
     db.prepare('UPDATE customers SET name=COALESCE(?,name), address=COALESCE(?,address), city=COALESCE(?,city) WHERE id=?')
       .run(name || null, address || null, city || null, ex.id);
